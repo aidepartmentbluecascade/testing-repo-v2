@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment success — NeuralHire</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; font-family:"IBM Plex Sans",sans-serif; background:#0b0d12; color:#eef2f7; padding:24px; }
+    .card { max-width:460px; width:100%; background:#141821; border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:28px; text-align:center; }
+    h1 { margin:0 0 8px; font-size:22px; }
+    p { color:#93a0b4; font-size:14px; line-height:1.45; }
+    .ok { color:#86efac; }
+    .err { color:#f87171; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Confirming payment…</h1>
+    <p id="msg">Please wait while we activate your plan.</p>
+  </div>
+  <script>
+    const token = localStorage.getItem('nh_token');
+    const sessionId = new URLSearchParams(location.search).get('session_id');
+    const msg = document.getElementById('msg');
+    if (!token) location.href = '/signin';
+    if (!sessionId) {
+      msg.className = 'err';
+      msg.textContent = 'Missing Stripe session id.';
+    } else {
+      fetch('/api/v1/billing/confirm-stripe', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId })
+      }).then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        const detail = typeof data.detail === 'string' ? data.detail : (data.detail && data.detail[0] && data.detail[0].msg);
+        if (!res.ok) throw new Error(detail || 'Could not confirm payment');
+        msg.className = 'ok';
+        msg.textContent = data.message || 'Plan upgraded. Redirecting…';
+        setTimeout(() => location.href = '/dashboard', 1200);
+      }).catch((e) => {
+        msg.className = 'err';
+        msg.textContent = e.message || 'Payment confirmation failed';
+      });
+    }
+  </script>
+</body>
+</html>

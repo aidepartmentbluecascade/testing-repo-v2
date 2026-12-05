@@ -1,0 +1,109 @@
+:root {
+  --bg: #07090c;
+  --panel: #10151c;
+  --panel-soft: #161d26;
+  --text: #ecf1f8;
+  --muted: #94a3b8;
+  --accent: #4f46e5;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  min-height: 100vh;
+}
+
+.left-panel, .right-panel { padding: 24px; }
+.left-panel {
+  background: var(--panel);
+  border-right: 1px solid #202b38;
+}
+.left-panel h1 { margin: 0 0 8px; font-size: 22px; }
+.left-panel p { margin: 0 0 16px; color: var(--muted); }
+.proctor-hint {
+  margin: -8px 0 16px !important;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fbbf24 !important;
+}
+.proctor-banner {
+  display: none;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fecaca;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.proctor-banner.show { display: block; }
+
+.camera-wrap {
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #273141;
+}
+#camera { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; }
+
+.metrics { margin-top: 16px; display: grid; gap: 10px; }
+.metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel-soft);
+  border: 1px solid #2a3647;
+  border-radius: 10px;
+  padding: 12px;
+}
+.metric span { color: var(--muted); font-size: 13px; }
+
+.question-card, .answer-card {
+  background: var(--panel);
+  border: 1px solid #273141;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.q-meta { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.question-card h2 { margin: 0; font-size: 24px; line-height: 1.35; }
+
+.right-panel { display: grid; gap: 16px; align-content: start; }
+
+textarea {
+  width: 100%;
+  margin-top: 10px;
+  background: #0c1219;
+  border: 1px solid #273141;
+  border-radius: 10px;
+  color: var(--text);
+  padding: 12px;
+  resize: vertical;
+}
+
+.controls { margin-top: 12px; display: flex; gap: 10px; }
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#micBtn { background: #243041; color: #dce8fa; }
+#submitBtn { background: var(--accent); color: #fff; }
+.status {
+  color: #a7f3d0;
+  background: #0f2a1f;
+  border: 1px solid #1d4f3b;
+  border-radius: 10px;
+  padding: 12px;
+}

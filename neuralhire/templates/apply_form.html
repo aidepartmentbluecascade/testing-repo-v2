@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apply — NeuralHire</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root { --accent: #C0392B; color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", sans-serif;
+      background: linear-gradient(160deg, #f4f6fb 0%, #ebe7e4 100%);
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(20,20,40,0.08);
+    }
+    .brand { font-family: Syne, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: #666; margin-bottom: 8px; }
+    h1 { font-family: Syne, sans-serif; font-size: 24px; margin: 0 0 6px; color: #1a1a1a; }
+    .sub { color: #666; font-size: 14px; margin-bottom: 20px; }
+    label { display: block; font-size: 12px; font-weight: 500; margin: 12px 0 6px; color: #444; }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font: inherit;
+      background: #fafafa;
+      color: #1a1a1a;
+      -webkit-text-fill-color: #1a1a1a;
+      caret-color: #1a1a1a;
+    }
+    input::placeholder, textarea::placeholder { color: #888; -webkit-text-fill-color: #888; opacity: 1; }
+    input[type="file"] { color: #1a1a1a; background: #fff; }
+    button {
+      width: 100%;
+      margin-top: 18px;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: Syne, sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff;
+      background: var(--accent);
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.75; cursor: default; }
+    .msg {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #ecfdf3;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .err {
+      display: none;
+      margin-top: 12px;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="brand" id="company">NeuralHire</div>
+    <h1 id="title">Application</h1>
+    <p class="sub">Submit your details to start the interview process.</p>
+    <form id="apply-form">
+      <div id="fields"></div>
+      <button type="submit" id="submit-btn">Submit application</button>
+      <div class="err" id="err"></div>
+      <div class="msg" id="msg"></div>
+    </form>
+  </div>
+  <script>
+    (function () {
+      const formId = location.pathname.split('/').pop();
+      const fieldsEl = document.getElementById('fields');
+      const formEl = document.getElementById('apply-form');
+      const errEl = document.getElementById('err');
+      const msgEl = document.getElementById('msg');
+      const btn = document.getElementById('submit-btn');
+      let schema = null;
+
+      function fieldHtml(f) {
+        const req = f.required ? 'required' : '';
+        if (f.type === 'photo') {
+          return `<label>${f.label}</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" capture="user" ${req} /><div style="font-size:12px;color:#666;margin-top:4px">Clear face photo — used to verify identity in the interview</div>`;
+        }
+        if (f.type === 'file') {
+          const name = f.id === 'cv' ? 'cv' : f.id;
+          const accept = f.id === 'cv' ? '.pdf,.doc,.docx,application/pdf' : '*/*';
+          return `<label>${f.label}</label><input type="file" name="${name}" accept="${accept}" ${req} />`;
+        }
+        if (f.type === 'textarea') {
+          return `<label>${f.label}</label><textarea name="${f.id}" rows="3" ${req}></textarea>`;
+        }
+        if (f.type === 'select') {
+          const opts = (f.options || []).map(o => `<option value="${o}">${o}</option>`).join('');
+          return `<label>${f.label}</label><select name="${f.id}" ${req}><option value="">Select...</option>${opts}</select>`;
+        }
+        const typeMap = { email: 'email', tel: 'tel', number: 'number', url: 'url', date: 'date' };
+        const t = typeMap[f.type] || 'text';
+        return `<label>${f.label}</label><input type="${t}" name="${f.id}" ${req} />`;
+      }
+
+      async function load() {
+        const res = await fetch('/api/v1/forms/' + encodeURIComponent(formId));
+        if (!res.ok) {
+          document.querySelector('.shell').innerHTML = '<h1>Form unavailable</h1><p class="sub">This apply link is invalid or inactive.</p>';
+          return;
+        }
+        schema = await res.json();
+        document.getElementById('company').textContent = schema.company_name || 'NeuralHire';
+        document.getElementById('title').textContent = schema.title || 'Application';
+        document.documentElement.style.setProperty('--accent', schema.accent_color || '#C0392B');
+        btn.textContent = schema.button_label || 'Submit application';
+        fieldsEl.innerHTML = (schema.fields || []).map(fieldHtml).join('');
+      }
+
+      formEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        errEl.style.display = 'none';
+        msgEl.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+
+        const fd = new FormData(formEl);
+        const extras = {};
+        for (const [k, v] of fd.entries()) {
+          if (k === 'name' || k === 'email' || k === 'cv' || k === 'photo' || k === 'phone') continue;
+          if (v instanceof File) continue;
+          if (typeof v === 'string') extras[k] = v;
+        }
+        if (Object.keys(extras).length) fd.set('additional', JSON.stringify(extras));
+
+        try {
+          const res = await fetch('/api/v1/forms/' + encodeURIComponent(formId) + '/submit', {
+            method: 'POST',
+            body: fd
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : (data.detail && data.detail[0] && data.detail[0].msg) || 'Submission failed');
+          formEl.querySelectorAll('input,textarea,select').forEach(el => el.disabled = true);
+          btn.disabled = true;
+          btn.textContent = 'Submitted';
+          msgEl.textContent = data.message || 'Thank you. You will receive a message shortly for the interview.';
+          msgEl.style.display = 'block';
+        } catch (err) {
+          errEl.textContent = err.message || 'Submission failed';
+          errEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = (schema && schema.button_label) || 'Submit application';
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

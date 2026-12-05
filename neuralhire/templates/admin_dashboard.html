@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralHire — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/admin_dashboard.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div>
+        <div class="brand">NeuralHire Admin</div>
+        <div class="sub" id="adminEmail">Platform console</div>
+      </div>
+      <button class="btn ghost" id="logoutBtn" type="button">Log out</button>
+    </header>
+
+    <section class="stats" id="statsRow">
+      <div class="stat"><div class="k">Companies</div><div class="v" id="statTotal">—</div></div>
+      <div class="stat"><div class="k">Active</div><div class="v" id="statActive">—</div></div>
+      <div class="stat"><div class="k">Suspended</div><div class="v" id="statSuspended">—</div></div>
+      <div class="stat"><div class="k">Est. MRR</div><div class="v" id="statMrr">—</div></div>
+      <div class="stat"><div class="k">Est. ARR</div><div class="v" id="statArr">—</div></div>
+      <div class="stat"><div class="k">Collected</div><div class="v" id="statCollected">—</div></div>
+    </section>
+
+    <section class="plan-board" id="planBoard"></section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Companies</h2>
+          <p>Upgrade / downgrade plans, suspend accounts, or remove login access.</p>
+        </div>
+        <div class="filters">
+          <input id="search" class="input" placeholder="Search company or email" />
+          <select id="planFilter" class="input">
+            <option value="">All plans</option>
+            <option value="starter">Starter</option>
+            <option value="growth">Growth</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+          <select id="statusFilter" class="input">
+            <option value="">All status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Plan / Type</th>
+              <th>Usage</th>
+              <th>Revenue</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="companyBody">
+            <tr><td colspan="6" class="empty">Loading companies…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <script src="/static/js/admin_dashboard.js"></script>
+</body>
+</html>

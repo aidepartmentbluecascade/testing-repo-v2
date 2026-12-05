@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — NeuralHire</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0b0d12; --card:#141821; --text:#eef2f7; --muted:#93a0b4; --accent:#c0392b; --ok:#16a34a; --border:rgba(255,255,255,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; font-family:"IBM Plex Sans",sans-serif; background:radial-gradient(1000px 500px at 80% -10%, #1b2436 0%, var(--bg) 55%); color:var(--text); padding:24px; }
+    .card { width:100%; max-width:460px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:26px; }
+    h1 { margin:0 0 6px; font-size:22px; }
+    .sub { color:var(--muted); font-size:13px; margin:0 0 18px; line-height:1.45; }
+    .amount { font-size:28px; font-weight:700; margin-bottom:18px; }
+    label { display:block; font-size:12px; color:var(--muted); margin:0 0 6px; }
+    input { width:100%; margin-bottom:12px; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0d1118; color:var(--text); font:inherit; }
+    .row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+    button { width:100%; border:0; border-radius:10px; padding:12px; background:var(--accent); color:#fff; font-weight:700; font-size:14px; cursor:pointer; margin-top:6px; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .hint { margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid var(--border); color:var(--muted); font-size:12px; line-height:1.45; }
+    .err { display:none; margin-top:12px; color:#f87171; font-size:13px; }
+    .ok { display:none; margin-top:12px; color:#86efac; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Secure checkout</h1>
+    <p class="sub" id="summary">Loading payment…</p>
+    <div class="amount" id="amount">—</div>
+    <form id="payForm">
+      <label>Cardholder name</label>
+      <input id="cardName" required placeholder="Name on card" autocomplete="cc-name" />
+      <label>Card number</label>
+      <input id="cardNumber" required placeholder="4242 4242 4242 4242" inputmode="numeric" autocomplete="cc-number" />
+      <div class="row">
+        <div>
+          <label>Exp month</label>
+          <input id="expMonth" required placeholder="12" maxlength="2" />
+        </div>
+        <div>
+          <label>Exp year</label>
+          <input id="expYear" required placeholder="2030" maxlength="4" />
+        </div>
+        <div>
+          <label>CVC</label>
+          <input id="cvc" required placeholder="123" maxlength="4" />
+        </div>
+      </div>
+      <button type="submit" id="payBtn">Pay &amp; upgrade</button>
+      <div class="hint">Demo payment module for FYP. Use test card <b>4242 4242 4242 4242</b>, any future expiry, any CVC. Other cards are declined.</div>
+      <div class="err" id="err"></div>
+      <div class="ok" id="ok"></div>
+    </form>
+  </div>
+  <script>
+    const token = localStorage.getItem('nh_token');
+    const params = new URLSearchParams(location.search);
+    const paymentId = params.get('payment_id');
+    const errEl = document.getElementById('err');
+    const okEl = document.getElementById('ok');
+    const payBtn = document.getElementById('payBtn');
+
+    if (!token) {
+      location.href = '/signin?next=' + encodeURIComponent(location.href);
+    }
+    if (!paymentId) {
+      document.getElementById('summary').textContent = 'Missing payment id.';
+      payBtn.disabled = true;
+    }
+
+    async function loadPayment() {
+      const res = await fetch('/api/v1/billing/payments/' + encodeURIComponent(paymentId), {
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Payment not found');
+      document.getElementById('summary').textContent = `Upgrade to ${(data.plan || '').toUpperCase()} · ${data.status}`;
+      document.getElementById('amount').textContent = '$' + Number(data.amount_usd || 0) + ' / mo';
+      if (data.status === 'paid') {
+        okEl.style.display = 'block';
+        okEl.textContent = 'Already paid. Redirecting to dashboard…';
+        payBtn.disabled = true;
+        setTimeout(() => location.href = '/dashboard', 1200);
+      }
+    }
+
+    document.getElementById('payForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.style.display = 'none';
+      okEl.style.display = 'none';
+      payBtn.disabled = true;
+      payBtn.textContent = 'Processing…';
+      try {
+        const res = await fetch('/api/v1/billing/confirm', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            payment_id: paymentId,
+            card_name: document.getElementById('cardName').value.trim(),
+            card_number: document.getElementById('cardNumber').value.trim(),
+            exp_month: document.getElementById('expMonth').value.trim(),
+            exp_year: document.getElementById('expYear').value.trim(),
+            cvc: document.getElementById('cvc').value.trim()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || 'Payment failed');
+        okEl.style.display = 'block';
+        okEl.textContent = data.message || 'Payment successful.';
+        setTimeout(() => location.href = '/dashboard', 1200);
+      } catch (ex) {
+        errEl.style.display = 'block';
+        errEl.textContent = ex.message || 'Payment failed';
+        payBtn.disabled = false;
+        payBtn.textContent = 'Pay & upgrade';
+      }
+    });
+
+    loadPayment().catch((ex) => {
+      errEl.style.display = 'block';
+      errEl.textContent = ex.message || 'Could not load payment';
+      payBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

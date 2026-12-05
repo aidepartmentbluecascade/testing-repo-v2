@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralHire Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0b0d12; --card:#141821; --text:#eef2f7; --muted:#93a0b4; --accent:#c0392b; --border:rgba(255,255,255,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; font-family:"IBM Plex Sans",sans-serif; background:radial-gradient(1200px 600px at 20% -10%, #1a2233 0%, var(--bg) 55%); color:var(--text); padding:24px; }
+    .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:28px; }
+    h1 { margin:0 0 6px; font-size:24px; }
+    p { margin:0 0 22px; color:var(--muted); font-size:14px; }
+    label { display:block; font-size:12px; margin:0 0 6px; color:var(--muted); }
+    input { width:100%; margin-bottom:14px; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0d1118; color:var(--text); font:inherit; }
+    button { width:100%; border:0; border-radius:10px; padding:12px; background:var(--accent); color:#fff; font-weight:600; font-size:14px; cursor:pointer; }
+    .err { display:none; margin-top:12px; color:#f87171; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Platform Admin</h1>
+    <p>Sign in to manage NeuralHire companies, plans, and access.</p>
+    <form id="form">
+      <label for="email">Admin email</label>
+      <input id="email" type="email" required autocomplete="username" />
+      <label for="password">Password</label>
+      <input id="password" type="password" required autocomplete="current-password" />
+      <button type="submit">Sign in</button>
+      <div class="err" id="err"></div>
+    </form>
+  </div>
+  <script>
+    if (localStorage.getItem('nh_admin_token')) location.href = '/admin';
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('err');
+      err.style.display = 'none';
+      try {
+        const res = await fetch('/api/v1/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Login failed');
+        localStorage.setItem('nh_admin_token', data.access_token);
+        localStorage.setItem('nh_admin_email', data.email || '');
+        location.href = '/admin';
+      } catch (ex) {
+        err.textContent = ex.message || 'Login failed';
+        err.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

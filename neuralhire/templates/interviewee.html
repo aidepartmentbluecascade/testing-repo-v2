@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralHire Interview</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem("nh_theme");
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/interviewee.css" />
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="left-panel">
+      <h1>Interview Session</h1>
+      <p id="candidateLabel">Preparing your interview session...</p>
+      <p id="proctorHint" class="proctor-hint">Stay on this page until the interview finishes. Leaving the tab is recorded for the recruiter.</p>
+
+      <div class="camera-wrap">
+        <video id="camera" autoplay muted playsinline></video>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <span>Face Presence</span>
+          <strong id="faceMetric">Detecting...</strong>
+        </div>
+        <div class="metric">
+          <span>Voice Energy</span>
+          <strong id="voiceMetric">0.00</strong>
+        </div>
+      </div>
+    </aside>
+
+    <main class="right-panel">
+      <div id="proctorBanner" class="proctor-banner" role="alert"></div>
+      <div class="question-card">
+        <div class="q-meta">
+          <span id="qIndex">Question 1</span>
+          <span id="qTotal">/ 5</span>
+        </div>
+        <h2 id="questionText">Loading question...</h2>
+      </div>
+
+      <div class="answer-card">
+        <label for="answerInput">Your Answer</label>
+        <textarea id="answerInput" rows="8" placeholder="Type your answer here..."></textarea>
+        <div class="controls" style="display:none">
+          <button id="speakBtn" type="button">Speak Question</button>
+          <button id="micBtn" type="button">Start Recording</button>
+          <button id="submitBtn" type="button">Submit Answer</button>
+        </div>
+      </div>
+
+      <div id="statusBar" class="status">Starting interview...</div>
+    </main>
+  </div>
+
+  <script src="/static/js/interviewee.js"></script>
+  <script src="/static/js/theme.js"></script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+(() => {
+  const token = window.location.pathname.split("/").pop();
+  const cameraEl = document.getElementById("camera");
+  const candidateLabel = document.getElementById("candidateLabel");
+  const qIndex = document.getElementById("qIndex");
+  const qTotal = document.getElementById("qTotal");
+  const questionText = document.getElementById("questionText");
+  const answerInput = document.getElementById("answerInput");
+  const submitBtn = document.getElementById("submitBtn");
+  const speakBtn = document.getElementById("speakBtn");
+  const micBtn = document.getElementById("micBtn");
+  const faceMetric = document.getElementById("faceMetric");
+  const voiceMetric = document.getElementById("voiceMetric");
+  const statusBar = document.getElementById("statusBar");
+  const proctorBanner = document.getElementById("proctorBanner");
+
+  let currentQuestion = "";
+  let mediaRecorder = null;
+  let recordingChunks = [];
+  let micStream = null;
+  let answerStartedAt = 0;
+  let answering = false;
+  let audioCtx = null;
+  let analyser = null;
+  let silenceInterval = null;
+  let faceFrameInterval = null;
+  const SILENCE_STOP_MS = 2000;
+  const MAX_ANSWER_MS = 30000;
+  let voiceThreshold = 0.03;
+  let lastVoiceMs = Date.now();
+  let hasSpokenInCurrentAnswer = false;
+  let interviewActive = false;
+  let tabLeaveCount = 0;
+  let lastProctorSentAt = 0;
+
+  const setStatus = (txt) => { statusBar.textContent = txt; };
+  const parseJsonSafe = async (res) => {
+    const raw = await res.text();
+    try {
+      return JSON.parse(raw);
+    } catch (_) {
+      return { success: false, detail: raw || `HTTP ${res.status}` };
+    }
+  };
+  const speakQuestion = async (text) => {
+    if (!text) return;
+    try {
+      setStatus("AI interviewer is speaking...");
+      const res = await fetch(`/api/v1/interview/${token}/tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) {
+        const err = await parseJsonSafe(res);
+        throw new Error(err.detail || "TTS failed");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      await audio.play();
+      audio.onended = async () => {
+        URL.revokeObjectURL(url);
+        setStatus("Your turn. Speak now...");
+        await startAnswerLoop();
+      };
+    } catch (e) {
+      setStatus(e.message || "TTS unavailable.");
+    }
+  };
+
+  function showProctorBanner(count) {
+    if (!proctorBanner) return;
+    proctorBanner.textContent = `Warning: you left this interview tab/window (${count} time${count === 1 ? "" : "s"}). This is recorded for the recruiter.`;
+    proctorBanner.classList.add("show");
+  }
+
+  async function reportProctorEvent(eventType, detail) {
+    if (!interviewActive) return;
+    const now = Date.now();
+    // Debounce rapid blur/visibility pairs from the same leave.
+    if (now - lastProctorSentAt < 1500) return;
+    lastProctorSentAt = now;
+    try {
+      const res = await fetch(`/api/v1/interview/${token}/proctor`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_type: eventType, detail: detail || "" }),
+        keepalive: true,
+      });
+      const data = await parseJsonSafe(res);
+      if (res.ok && data.recorded) {
+        tabLeaveCount = Number(data.tab_leave_count || tabLeaveCount + 1);
+        showProctorBanner(tabLeaveCount);
+      }
+    } catch (_) {
+      tabLeaveCount += 1;
+      showProctorBanner(tabLeaveCount);
+    }
+  }
+
+  function setupProctoring() {
+    const onLeave = (type, detail) => {
+      if (!interviewActive) return;
+      reportProctorEvent(type, detail);
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        onLeave("visibility_hidden", "Tab or window became hidden");
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      onLeave("page_hide", "Page hide / navigate away");
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (!interviewActive) return;
+      e.preventDefault();
+      e.returnValue = "Your interview is still in progress. Leaving will be recorded.";
+      return e.returnValue;
+    });
+
+    // Best-effort lock: block common open-new-tab shortcuts where possible.
+    window.addEventListener("keydown", (e) => {
+      if (!interviewActive) return;
+      const key = (e.key || "").toLowerCase();
+      const block =
+        (e.ctrlKey || e.metaKey) && ["t", "n", "w"].includes(key);
+      if (block || key === "f5" || (e.altKey && key === "tab")) {
+        e.preventDefault();
+        setStatus("Stay on this interview page. Leaving is reported to the recruiter.");
+      }
+    });
+  }
+
+  async function startInterview() {
+    const res = await fetch(`/api/v1/interview/${token}/start`, { method: "POST" });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data.success) throw new Error(data.detail || "Failed to start interview");
+    interviewActive = true;
+    setupProctoring();
+    candidateLabel.textContent = `Candidate: ${data.candidate_name || "Interviewee"}`;
+    qIndex.textContent = `Question ${data.question_index + 1}`;
+    qTotal.textContent = `/ ${data.total_questions}`;
+    currentQuestion = data.question || "";
+    questionText.textContent = currentQuestion;
+    await speakQuestion(data.question);
+    setStatus("Interview started. Stay on this page.");
+  }
+
+  async function submitTranscript(transcript) {
+    try {
+      const res = await fetch(`/api/v1/interview/${token}/answer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer: transcript }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) throw new Error(data.detail || "Answer submission failed");
+
+      if (data.retry_required) {
+        setStatus(data.retry_message || "Could not understand clearly. Please answer again.");
+        if (data.question) {
+          currentQuestion = data.question;
+          questionText.textContent = currentQuestion;
+        }
+        await speakQuestion(data.retry_message || "I could not understand clearly. Please answer again.");
+        return;
+      }
+
+      if (data.completed) {
+        interviewActive = false;
+        qIndex.textContent = "Completed";
+        questionText.textContent = "Interview completed. Thank you.";
+        answerInput.value = "";
+        answerInput.disabled = true;
+        submitBtn.disabled = true;
+        micBtn.disabled = true;
+        speakBtn.disabled = true;
+        setStatus("Interview completed successfully.");
+        stopFaceFrameStream();
+        await speakQuestion("Thank you. Your interview is now completed.");
+        setTimeout(shutdownInterviewScreen, 1200);
+        return;
+      }
+
+      qIndex.textContent = `Question ${data.question_index + 1}`;
+      qTotal.textContent = `/ ${data.total_questions}`;
+      currentQuestion = data.question || "";
+      questionText.textContent = currentQuestion;
+      answerInput.value = "";
+      await speakQuestion(data.question);
+    } catch (err) {
+      setStatus(err.message);
+    }
+  }
+
+  async function initCamera() {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    cameraEl.srcObject = stream;
+    faceMetric.textContent = "Streaming";
+  }
+
+  function startFaceFrameStream() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext("2d");
+    faceFrameInterval = setInterval(async () => {
+      if (!cameraEl.videoWidth || !ctx) return;
+      ctx.drawImage(cameraEl, 0, 0, canvas.width, canvas.height);
+      const frame = canvas.toDataURL("image/jpeg", 0.65);
+      try {
+        await fetch(`/api/v1/interview/${token}/face-frame`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ frame }),
+        });
+      } catch (_) {
+        // ignore frame upload blips
+      }
+    }, 500);
+  }
+
+  function stopFaceFrameStream() {
+    if (faceFrameInterval) {
+      clearInterval(faceFrameInterval);
+      faceFrameInterval = null;
+    }
+  }
+
+  function shutdownInterviewScreen() {
+    interviewActive = false;
+    stopFaceFrameStream();
+    if (silenceInterval) {
+      clearInterval(silenceInterval);
+      silenceInterval = null;
+    }
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    if (cameraEl && cameraEl.srcObject) {
+      cameraEl.srcObject.getTracks().forEach((t) => t.stop());
+      cameraEl.srcObject = null;
+    }
+    if (audioCtx && audioCtx.state !== "closed") audioCtx.close().catch(() => {});
+    const leaveNote = tabLeaveCount > 0
+      ? `<p style="opacity:0.75;margin-top:10px;font-size:13px;">Tab leaves recorded during session: ${tabLeaveCount}</p>`
+      : "";
+    document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#050507;color:#f5f5f7;font-family:DM Sans,sans-serif;"><div style="text-align:center;max-width:560px;padding:24px;"><h2 style="font-family:Syne,sans-serif;margin-bottom:10px;">Interview Completed</h2><p style="opacity:0.85;">Your session is now closed. You can safely close this page.</p>${leaveNote}</div></div>`;
+  }
+
+  async function sendAudioForTranscription(blob) {
+    const form = new FormData();
+    form.append("audio", blob, "answer.webm");
+    const res = await fetch(`/api/v1/interview/${token}/stt`, {
+      method: "POST",
+      body: form,
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data.success) throw new Error(data.detail || "Transcription failed");
+    return (data.text || "").trim();
+  }
+
+  async function initAudio() {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone unavailable");
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(micStream, { mimeType: "audio/webm" });
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = audioCtx.createMediaStreamSource(micStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    source.connect(analyser);
+
+    mediaRecorder.ondataavailable = (evt) => {
+      if (evt.data && evt.data.size > 0) recordingChunks.push(evt.data);
+    };
+  }
+
+  function currentVoiceLevel() {
+    if (!analyser) return 0;
+    const data = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      const centered = (data[i] - 128) / 128;
+      sum += centered * centered;
+    }
+    return Math.sqrt(sum / data.length);
+  }
+
+  async function startAnswerLoop() {
+    if (!mediaRecorder || answering) return;
+    answering = true;
+    answerStartedAt = Date.now();
+    lastVoiceMs = Date.now();
+    hasSpokenInCurrentAnswer = false;
+    recordingChunks = [];
+    micBtn.dataset.state = "on";
+    micBtn.textContent = "Listening...";
+    setStatus("Listening...");
+    mediaRecorder.start();
+
+    silenceInterval = setInterval(async () => {
+      const level = currentVoiceLevel();
+      voiceMetric.textContent = level.toFixed(2);
+      if (level > voiceThreshold) {
+        hasSpokenInCurrentAnswer = true;
+        lastVoiceMs = Date.now();
+      }
+      const silenceElapsed = Date.now() - lastVoiceMs;
+      const totalElapsed = Date.now() - answerStartedAt;
+      // Only stop on silence after user actually started speaking.
+      const shouldStopForSilence = hasSpokenInCurrentAnswer && silenceElapsed >= SILENCE_STOP_MS;
+      const shouldStopForTimeout = totalElapsed >= MAX_ANSWER_MS;
+      if (shouldStopForSilence || shouldStopForTimeout) {
+        clearInterval(silenceInterval);
+        silenceInterval = null;
+        await stopAnswerLoopAndSubmit();
+      }
+    }, 200);
+  }
+
+  async function stopAnswerLoopAndSubmit() {
+    if (!answering) return;
+    answering = false;
+    micBtn.dataset.state = "off";
+    micBtn.textContent = "Recording Off";
+    if (mediaRecorder.state === "recording") {
+      await new Promise((resolve) => {
+        mediaRecorder.onstop = () => resolve();
+        mediaRecorder.stop();
+      });
+    }
+    const blob = new Blob(recordingChunks, { type: "audio/webm" });
+    recordingChunks = [];
+    if (!hasSpokenInCurrentAnswer || blob.size < 3000) {
+      setStatus("No clear speech detected. Please speak your answer now.");
+      await startAnswerLoop();
+      return;
+    }
+    setStatus("Transcribing...");
+    const transcript = await sendAudioForTranscription(blob);
+    answerInput.value = transcript;
+    const wordCount = transcript.split(/\s+/).filter(Boolean).length;
+    if (!transcript || wordCount < 2) {
+      setStatus("Transcript is too noisy. Please answer again.");
+      await startAnswerLoop();
+      return;
+    }
+    setStatus("Grading and preparing next question...");
+    await submitTranscript(transcript);
+  }
+
+  async function boot() {
+    try {
+      // Quick ambient-noise calibration so we don't treat room noise as speech.
+      const noiseSamples = [];
+      const noiseStart = Date.now();
+      await startInterview();
+      await initCamera();
+      await initAudio();
+      while (Date.now() - noiseStart < 1000) {
+        noiseSamples.push(currentVoiceLevel());
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      const avgNoise = noiseSamples.length
+        ? noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length
+        : 0.01;
+      voiceThreshold = Math.max(0.025, avgNoise * 2.8);
+      startFaceFrameStream();
+    } catch (err) {
+      setStatus(`Failed to initialize interview: ${err.message}`);
+    }
+  }
+
+  boot();
+})();

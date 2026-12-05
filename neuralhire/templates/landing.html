@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NeuralHire — AI-Powered Hiring Automation</title>
+  <meta name="description"
+    content="Integrate once. NeuralHire conducts AI video interviews autonomously — emotion-aware, CV-driven, zero manual steps.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap"
+    rel="stylesheet">
+  <script>
+    (function () {
+      var t = localStorage.getItem("nh_theme");
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/landing.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+</head>
+
+<body>
+
+  <!-- ═══════════════ NAVIGATION ═══════════════ -->
+  <nav id="navbar">
+    <a href="/" class="nav-logo"><span class="dot"></span>NeuralHire</a>
+    <ul class="nav-links">
+      <li><a href="#howto">How It Works</a></li>
+      <li><a href="#integration">Integration</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#">Docs</a></li>
+    </ul>
+    <div class="nav-ctas">
+      <a href="/signin" class="btn-ghost">Sign In</a>
+      <a href="/signup" class="btn-filled">Start Free Trial</a>
+    </div>
+  </nav>
+
+  <!-- ═══════════════ HERO ═══════════════ -->
+  <section id="hero">
+    <div id="vortex-wrapper"><canvas id="vortex-canvas"></canvas></div>
+    <div id="vortex-bg-glow"></div>
+    <div class="hero-content">
+      <div class="label-mono"> ONE INTEGRATION. INFINITE INTERVIEWS.<span class="cursor-blink"></span></div>
+      <h1 class="hero-h1">
+        <div><span class="word">Your hiring</span></div>
+        <div><span class="word" style="transition-delay:.12s">pipeline,</span></div>
+        <div><span class="word accent" style="transition-delay:.24s">automated.</span></div>
+      </h1>
+      <p class="hero-sub">Connect your job forms, ATS, or Gmail once. NeuralHire takes every applicant through an AI
+        video interview — emotion-aware, CV-driven, fully autonomous.</p>
+      <div class="hero-ctas">
+        <a href="/signup" class="cta-primary">Get Your API Key →</a>
+        <button class="cta-secondary"
+          onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">
+          <svg class="btn-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 3.5l9 4.5-9 4.5V3.5z"/></svg>
+          See how it works
+        </button>
+      </div>
+      <div class="integration-pills">
+        <span class="pill" onclick="scrollTo('integration')">
+          <svg class="pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h7M8 4l4 4-4 4"/><path d="M2 3v10"/></svg>
+          Webhook
+        </span>
+        <span class="pill" onclick="scrollTo('integration')">
+          <svg class="pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 7h6M5 10h4"/></svg>
+          REST API
+        </span>
+        <span class="pill" onclick="scrollTo('integration')">
+          <svg class="pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/><path d="M5 9h3"/></svg>
+          Gmail
+        </span>
+        <span class="pill" onclick="scrollTo('integration')">
+          <svg class="pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10v9H3z"/><path d="M6 4V3h4v1M6 8h4M6 11h3"/></svg>
+          ATS Sync
+        </span>
+        <span class="pill" onclick="scrollTo('integration')">
+          <svg class="pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3H4a1 1 0 00-1 1v2M10 3h2a1 1 0 011 1v2M6 13H4a1 1 0 01-1-1v-2M10 13h2a1 1 0 001-1v-2"/></svg>
+          Zapier
+        </span>
+      </div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-val">12min</div>
+          <div class="stat-label">Avg Interview Time</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">48</div>
+          <div class="stat-label">Emotion Data Points</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">Zero</div>
+          <div class="stat-label">Manual Steps</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ INTEGRATION ═══════════════ -->
+  <section id="integration">
+    <div class="grid-bg"></div>
+    <div style="position:relative;z-index:1">
+      <div class="section-label reveal">// HOW INTEGRATION WORKS</div>
+      <h2 class="section-h2 reveal">Connect once. Hire forever.</h2>
+      <p class="section-sub reveal">NeuralHire plugs into your existing hiring flow. No new ATS. No workflow changes.
+        Just results in your dashboard.</p>
+      <!-- FLOW DIAGRAM -->
+      <div class="flow-diagram reveal">
+        <div class="flow-node">
+          <div class="flow-node-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          </div>
+          <div class="flow-node-title">Your System</div>
+          <div class="flow-node-label">Candidate applies anywhere</div>
+        </div>
+        <div class="flow-arrow">
+          <svg width="60" height="24" viewBox="0 0 60 24">
+            <line x1="0" y1="12" x2="52" y2="12" stroke="var(--accent-blood)" stroke-width="1.5" class="dash-line" />
+            <polygon points="52,6 60,12 52,18" fill="var(--accent-blood)" />
+          </svg>
+        </div>
+        <div class="flow-node">
+          <div class="flow-node-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h10M12 7l5 5-5 5"/><path d="M4 5v14"/></svg>
+          </div>
+          <div class="flow-node-title">Webhook Trigger</div>
+          <div class="flow-node-code">POST /webhook/applicant</div>
+          <div class="flow-node-label"
+            style="margin-top:8px;font-size:11px;font-family:'JetBrains Mono',monospace;text-align:left">
+            <span class="code-dim">{</span><br>
+            &nbsp;<span class="code-key">"name"</span><span class="code-dim">:</span> <span class="code-str">"Sara
+              Khan"</span><span class="code-dim">,</span><br>
+            &nbsp;<span class="code-key">"cv_url"</span><span class="code-dim">:</span> <span
+              class="code-url">"https://..."</span><br>
+            <span class="code-dim">}</span>
+          </div>
+        </div>
+        <div class="flow-arrow">
+          <svg width="60" height="24" viewBox="0 0 60 24">
+            <line x1="0" y1="12" x2="52" y2="12" stroke="var(--accent-blood)" stroke-width="1.5" class="dash-line"
+              style="animation-delay:.5s" />
+            <polygon points="52,6 60,12 52,18" fill="var(--accent-blood)" />
+          </svg>
+        </div>
+        <div class="flow-node">
+          <div class="flow-node-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M9 12h6M12 9v6"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </div>
+          <div class="flow-node-title">Interview Engine</div>
+          <div class="flow-node-label">CV indexed · Questions generated · Face &amp; voice scored</div>
+        </div>
+        <div class="flow-arrow">
+          <svg width="60" height="24" viewBox="0 0 60 24">
+            <line x1="0" y1="12" x2="52" y2="12" stroke="var(--accent-blood)" stroke-width="1.5" class="dash-line"
+              style="animation-delay:1s" />
+            <polygon points="52,6 60,12 52,18" fill="var(--accent-blood)" />
+          </svg>
+        </div>
+        <div class="flow-node">
+          <div class="flow-node-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/></svg>
+          </div>
+          <div class="flow-node-title">Your Dashboard</div>
+          <div class="flow-node-label">Results posted instantly</div>
+          <div class="flow-node-badge">Score: 84/100 · Confident</div>
+        </div>
+      </div>
+      <!-- INTEGRATION CARDS -->
+      <div class="int-cards">
+        <div class="int-card reveal">
+          <div class="int-card-header">
+            <span class="int-card-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h7M8 4l4 4-4 4"/><path d="M2 3v10"/></svg>
+            </span>
+            <span class="int-card-title">Webhook</span>
+          </div>
+          <div class="code-block">
+            <span class="code-url">POST</span> <span class="code-str">https://api.neuralhire.com/v1/ingest</span><br>
+            <span class="code-key">Authorization:</span> <span class="code-dim">Bearer</span> <span
+              class="code-str">{YOUR_API_KEY}</span><br>
+            <span class="code-key">Content-Type:</span> <span class="code-dim">application/json</span>
+          </div>
+          <p class="int-card-body">Fire this from any form submit, ATS event, or job board integration.</p>
+          <a href="/signup" class="link-btn">Get API access →</a>
+        </div>
+        <div class="int-card reveal" style="transition-delay:.1s">
+          <div class="int-card-header">
+            <span class="int-card-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/><path d="M5 9h3"/></svg>
+            </span>
+            <span class="int-card-title">Gmail Sync</span>
+          </div>
+          <ul class="int-steps">
+            <li><span class="n">01</span>Connect your recruitment inbox</li>
+            <li><span class="n">02</span>Set a label (e.g. "New Applicant")</li>
+            <li><span class="n">03</span>Every email triggers an interview automatically</li>
+          </ul>
+          <a href="/signin" class="link-btn">Connect Gmail →</a>
+        </div>
+        <div class="int-card reveal" style="transition-delay:.2s">
+          <div class="int-card-header">
+            <span class="int-card-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3H4a1 1 0 00-1 1v2M10 3h2a1 1 0 011 1v2M6 13H4a1 1 0 01-1-1v-2M10 13h2a1 1 0 001-1v-2"/></svg>
+            </span>
+            <span class="int-card-title">Embed Form</span>
+          </div>
+          <div class="code-block">
+            <span class="code-dim">&lt;</span><span class="code-key">script</span> <span
+              class="code-str">src</span><span class="code-dim">="neuralhire.com/embed.js"</span><br>
+            &nbsp;<span class="code-str">data-key</span><span class="code-dim">="</span><span
+              class="code-url">YOUR_KEY</span><span class="code-dim">"&gt;&lt;/script&gt;</span>
+          </div>
+          <p class="int-card-body">Drop this on any careers page. Applicants fill in, we handle the rest.</p>
+          <a href="/signin" class="link-btn">Open dashboard →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ HOW IT WORKS ═══════════════ -->
+  <section id="howto">
+    <div class="section-label reveal">// AUTOMATED PIPELINE</div>
+    <h2 class="section-h2 reveal">Zero manual steps, start to finish.</h2>
+    <p class="section-sub reveal">From application to scored report — nothing touches human hands.</p>
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <div class="step-num">01 —</div>
+        <h3 class="step-title">Candidate Applies Anywhere</h3>
+        <p class="step-body">On your website, job board, or via email. NeuralHire doesn't touch this step.</p>
+      </div>
+      <div class="step-card reveal" style="transition-delay:.1s">
+        <div class="step-num">02 —</div>
+        <h3 class="step-title">Webhook Fires Automatically</h3>
+        <p class="step-body">Your system sends candidate data to NeuralHire. CV is indexed via RAG in under 30 seconds.
+        </p>
+      </div>
+      <div class="step-card reveal" style="transition-delay:.2s">
+        <div class="step-num">03 —</div>
+        <h3 class="step-title">AI Conducts the Interview</h3>
+        <p class="step-body">Candidate gets a one-time link. AI interviews them: video recorded, emotions mapped, voice
+          analyzed — all driven by their own CV.</p>
+      </div>
+      <div class="step-card reveal" style="transition-delay:.3s">
+        <div class="step-num">04 —</div>
+        <h3 class="step-title">Results Hit Your Dashboard</h3>
+        <p class="step-body">Score, emotion heatmap, confidence rating, and AI summary appear instantly. No human
+          involvement required.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ FEATURES ═══════════════ -->
+  <section id="features">
+    <!-- Row 1: Emotion Detection -->
+    <div class="feature-row reveal">
+      <div class="feature-text">
+        <div class="feat-label">Emotion Detection</div>
+        <h3>48 facial landmarks.<br>Real-time sentiment mapping.</h3>
+        <p>NeuralHire tracks micro-expressions, blink rate, jaw tension, and gaze direction throughout the interview.
+          Every emotional shift is timestamped and scored against question context.</p>
+      </div>
+      <div class="feature-visual">
+        <svg class="face-svg" viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="110" cy="130" rx="80" ry="100" class="landmark" />
+          <ellipse cx="82" cy="105" rx="14" ry="8" class="landmark" />
+          <ellipse cx="138" cy="105" rx="14" ry="8" class="landmark" />
+          <path d="M88 155 Q110 175 132 155" class="landmark" />
+          <line x1="110" y1="30" x2="110" y2="230" stroke="rgba(192,57,43,.15)" stroke-width="1" />
+          <line x1="30" y1="130" x2="190" y2="130" stroke="rgba(192,57,43,.15)" stroke-width="1" />
+          <circle cx="82" cy="105" r="3" class="landmark-pt" style="animation-delay:0s" />
+          <circle cx="138" cy="105" r="3" class="landmark-pt" style="animation-delay:.3s" />
+          <circle cx="110" cy="75" r="2" class="landmark-pt" style="animation-delay:.6s" />
+          <circle cx="110" cy="135" r="2" class="landmark-pt" style="animation-delay:.9s" />
+          <circle cx="75" cy="145" r="2" class="landmark-pt" style="animation-delay:.2s" />
+          <circle cx="145" cy="145" r="2" class="landmark-pt" style="animation-delay:.5s" />
+          <circle cx="68" cy="115" r="2" class="landmark-pt" style="animation-delay:.7s" />
+          <circle cx="152" cy="115" r="2" class="landmark-pt" style="animation-delay:.4s" />
+          <line x1="30" y1="80" x2="190" y2="80" stroke="rgba(192,57,43,.4)" stroke-width="1" stroke-dasharray="4 3"
+            class="scan-line" />
+        </svg>
+      </div>
+    </div>
+    <!-- Row 2: CV-RAG -->
+    <div class="feature-row reverse reveal">
+      <div class="feature-text">
+        <div class="feat-label">CV-RAG Questioning</div>
+        <h3>Every question is<br>built from their CV.</h3>
+        <p>NeuralHire indexes each candidate's CV via RAG before the interview. Questions are generated specifically
+          around their experience, projects, and claimed skills. No generic templates.</p>
+      </div>
+      <div class="feature-visual">
+        <svg class="doc-visual" viewBox="0 0 240 200" fill="none">
+          <rect x="20" y="10" width="200" height="180" rx="12" fill="var(--bg-void)" stroke="var(--border-dim)" />
+          <rect x="40" y="30" width="120" height="8" rx="4" fill="var(--text-dim)" opacity=".6" />
+          <rect x="40" y="50" width="160" height="6" rx="3" class="doc-highlight" />
+          <rect x="40" y="64" width="140" height="6" rx="3" fill="var(--text-dim)" opacity=".3" />
+          <rect x="40" y="78" width="150" height="6" rx="3" fill="var(--text-dim)" opacity=".3" />
+          <rect x="40" y="98" width="110" height="6" rx="3" class="doc-highlight" style="animation-delay:1.5s" />
+          <rect x="40" y="112" width="155" height="6" rx="3" fill="var(--text-dim)" opacity=".3" />
+          <rect x="40" y="126" width="130" height="6" rx="3" fill="var(--text-dim)" opacity=".3" />
+          <rect x="40" y="146" width="90" height="6" rx="3" class="doc-highlight" style="animation-delay:3s" />
+          <rect x="196" y="50" width="2" height="14" rx="1" class="doc-cursor" />
+        </svg>
+      </div>
+    </div>
+    <!-- Row 3: Voice Sentiment -->
+    <div class="feature-row reveal">
+      <div class="feature-text">
+        <div class="feat-label">Voice Sentiment Analysis</div>
+        <h3>Confidence, hesitation,<br>and conviction — measured.</h3>
+        <p>Real-time voice analysis detects sentiment shifts, filler word usage, speaking pace, and emotional congruence
+          with facial expression. Every answer gets an independent voice score.</p>
+      </div>
+      <div class="feature-visual">
+        <svg viewBox="0 0 280 120" fill="none" style="width:100%;max-width:280px">
+          <g id="waveform"></g>
+          <rect x="0" y="100" width="90" height="4" rx="2" fill="var(--accent-blood)" opacity=".5" />
+          <rect x="95" y="100" width="90" height="4" rx="2" fill="var(--accent-ember)" opacity=".5" />
+          <rect x="190" y="100" width="90" height="4" rx="2" fill="var(--accent-ice)" opacity=".5" />
+          <text x="0" y="114" font-family="JetBrains Mono" font-size="9" fill="var(--text-dim)">Hesitant</text>
+          <text x="95" y="114" font-family="JetBrains Mono" font-size="9" fill="var(--text-dim)">Neutral</text>
+          <text x="190" y="114" font-family="JetBrains Mono" font-size="9" fill="var(--text-dim)">Confident</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ PRICING ═══════════════ -->
+  <section id="pricing">
+    <div class="section-label reveal">// PRICING</div>
+    <h2 class="section-h2 reveal">Simple, interview-based pricing.</h2>
+    <p class="section-sub reveal">Pay only for what you use. No per-seat nonsense.</p>
+    <div class="price-grid">
+      <div class="price-card reveal">
+        <div class="price-plan">Starter</div>
+        <div class="price-amount">$0<span>/mo</span></div>
+        <div class="price-limit">50 interviews / month</div>
+        <ul class="price-features">
+          <li>Webhook + REST API access</li>
+          <li>Emotion detection</li>
+          <li>CV-RAG questioning</li>
+          <li>Dashboard reports</li>
+          <li style="opacity:.4">Custom branding</li>
+        </ul>
+        <a href="/signup" class="price-btn price-btn-ghost" style="display:block;text-align:center">Start Free</a>
+      </div>
+      <div class="price-card popular reveal" style="transition-delay:.1s">
+        <div class="popular-badge">Most Popular</div>
+        <div class="price-plan">Growth</div>
+        <div class="price-amount">$149<span>/mo</span></div>
+        <div class="price-limit">500 interviews / month</div>
+        <ul class="price-features">
+          <li>Everything in Starter</li>
+          <li>Gmail connector</li>
+          <li>Custom question templates</li>
+          <li>Voice sentiment analysis</li>
+          <li>White-label candidate portal</li>
+        </ul>
+        <a href="/signup" class="price-btn price-btn-fill" style="display:block;text-align:center">Get Started</a>
+      </div>
+      <div class="price-card reveal" style="transition-delay:.2s">
+        <div class="price-plan">Enterprise</div>
+        <div class="price-amount">Custom</div>
+        <div class="price-limit">1000 interviews / month</div>
+        <ul class="price-features">
+          <li>Everything in Growth</li>
+          <li>Custom ATS integrations</li>
+          <li>Dedicated infrastructure</li>
+          <li>SLA + priority support</li>
+          <li>SSO + audit logs</li>
+        </ul>
+        <a href="/signup" class="price-btn price-btn-ghost" style="display:block;text-align:center">Contact Sales</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ CTA BANNER ═══════════════ -->
+  <section id="cta-banner">
+    <h2 class="cta-banner-h2 reveal">One API key. Structured interviews from every application.</h2>
+    <p class="cta-banner-sub reveal">Connect once — webhook, Gmail, or shareable apply form.</p>
+    <div class="cta-banner-actions reveal">
+      <a href="/signup" class="cta-primary">Get Your API Key →</a>
+      <a href="#" class="cta-secondary">Read the Docs</a>
+    </div>
+  </section>
+
+  <!-- ═══════════════ FOOTER ═══════════════ -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a href="/" class="nav-logo"><span class="dot"></span>NeuralHire</a>
+        <p>Emotion-aware AI interviews, fully automated. Integrate once, hire forever.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#">How It Works</a></li>
+          <li><a href="#">Pricing</a></li>
+          <li><a href="#">Integrations</a></li>
+          <li><a href="#">Changelog</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Developers</h4>
+        <ul>
+          <li><a href="#">API Docs</a></li>
+          <li><a href="#">Webhook Reference</a></li>
+          <li><a href="#">SDK (Python)</a></li>
+          <li><a href="#">OpenAPI Spec</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 NeuralHire Inc. All rights reserved.</p>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim)">v1.0.0 · api.neuralhire.com
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/js/landing.js"></script>
+  <script src="/static/js/theme.js"></script>
+</body>
+
+</html>

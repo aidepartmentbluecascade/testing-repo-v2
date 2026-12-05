@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralHire · Session Playback</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var t = localStorage.getItem("nh_theme");
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/session_playback.css" />
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <div class="sp-page">
+    <header class="sp-topbar">
+      <a href="/" class="sp-brand" aria-label="Go to NeuralHire home">
+        <span class="sp-dot"></span>
+        <span>NeuralHire</span>
+      </a>
+      <div class="sp-actions">
+        <a class="sp-btn sp-btn-ghost" href="/dashboard">Back To Dashboard</a>
+        <button id="sp-play-toggle" class="sp-btn sp-btn-primary" type="button">Pause Animation</button>
+      </div>
+    </header>
+
+    <main class="sp-main">
+      <section class="sp-hero">
+        <div class="sp-hero-left">
+          <p class="sp-kicker">Session Playback</p>
+          <h1 id="sp-title">Loading interview session...</h1>
+          <p id="sp-subtitle" class="sp-subtitle">Fetching timeline, transcript, and model signals.</p>
+          <div class="sp-metrics">
+            <article class="sp-metric-card">
+              <span class="sp-metric-label">Final Score</span>
+              <strong id="sp-final-score">--</strong>
+            </article>
+            <article class="sp-metric-card">
+              <span class="sp-metric-label">Knowledge</span>
+              <strong id="sp-knowledge-score">--</strong>
+            </article>
+            <article class="sp-metric-card">
+              <span class="sp-metric-label">Face Engagement</span>
+              <strong id="sp-face-score">--</strong>
+            </article>
+            <article class="sp-metric-card">
+              <span class="sp-metric-label">Voice Emotion</span>
+              <strong id="sp-voice-score">--</strong>
+            </article>
+            <article class="sp-metric-card">
+              <span class="sp-metric-label">Face Match</span>
+              <strong id="sp-identity-score">--</strong>
+            </article>
+          </div>
+        </div>
+        <div class="sp-hero-right">
+          <div class="sp-orb"></div>
+          <div class="sp-orb sp-orb-b"></div>
+          <div class="sp-glass">
+            <p class="sp-glass-title">Session Status</p>
+            <p id="sp-status" class="sp-status-text">Preparing playback data</p>
+            <p id="sp-time-range" class="sp-time-range">--</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-grid">
+        <article class="sp-panel">
+          <div class="sp-panel-head">
+            <h2>Interview Timeline</h2>
+            <span id="sp-timeline-count" class="sp-mono">0 points</span>
+          </div>
+          <div id="sp-track" class="sp-track">
+            <div class="sp-track-bar"></div>
+            <div id="sp-track-progress" class="sp-track-progress"></div>
+          </div>
+          <div id="sp-events" class="sp-events"></div>
+        </article>
+
+        <article class="sp-panel">
+          <div class="sp-panel-head">
+            <h2>Question Playback</h2>
+            <span id="sp-question-count" class="sp-mono">0 turns</span>
+          </div>
+          <div id="sp-turns" class="sp-turns"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/session_playback.js"></script>
+  <script src="/static/js/theme.js"></script>
+</body>
+</html>

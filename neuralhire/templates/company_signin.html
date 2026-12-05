@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralHire · Company Sign In</title>
+  <meta name="description"
+    content="Sign in to your NeuralHire company account and manage your AI-powered interview pipeline." />
+
+  <!-- ── Google Fonts ── -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap"
+    rel="stylesheet" />
+  <script>
+    (function () {
+      var t = localStorage.getItem("nh_theme");
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/company_signin.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+</head>
+
+<body>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       PAGE GRID
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="page-grid">
+
+    <!-- ══════════════════════════════════════════════════════════════
+         LEFT — BRAND PANEL
+    ══════════════════════════════════════════════════════════════════ -->
+    <aside id="panel-brand" aria-label="Brand panel">
+
+      <!-- Logo -->
+      <a class="logo-row" href="/" aria-label="Go to NeuralHire home">
+        <span class="logo-dot" aria-hidden="true"></span>
+        <span class="logo-text">NeuralHire</span>
+        <!-- Mobile only: shows free tier hint next to logo -->
+        <span class="mobile-hint">50 FREE INTERVIEWS / MO</span>
+      </a>
+
+      <!-- Brand copy — hidden on mobile -->
+      <div class="brand-copy">
+        <p class="brand-label">// FOR COMPANIES</p>
+        <h2 class="brand-headline">
+          <span class="line-primary">Hire smarter.</span>
+          <span class="line-primary">Interview</span>
+          <span class="line-accent">everyone.</span>
+        </h2>
+        <p class="brand-subtext">
+          Connect once. Our AI conducts every interview
+          automatically — emotion-aware, CV-driven,
+          fully autonomous.
+        </p>
+      </div>
+
+      <!-- Vortex decoration — hidden on mobile -->
+      <canvas id="vortex-deco" width="200" height="200" aria-hidden="true"></canvas>
+
+      <!-- Stats row — hidden on mobile -->
+      <div class="stats-row" aria-label="Platform stats">
+        <div class="stat-item">
+          <span class="stat-number">94%</span>
+          <span class="stat-label">Accuracy</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">12min</span>
+          <span class="stat-label">Avg Interview</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">Zero</span>
+          <span class="stat-label">Manual Steps</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         RIGHT — FORM PANEL
+    ══════════════════════════════════════════════════════════════════ -->
+    <main id="panel-form" aria-label="Sign in form">
+
+      <div class="form-inner">
+
+        <!-- Form header -->
+        <p class="form-section-label">// COMPANY SIGN IN</p>
+        <h1 class="form-title">Welcome back</h1>
+        <p class="form-subtitle">
+          Don't have an account?&nbsp;
+          <a href="/signup" id="link-register">Start free →</a>
+        </p>
+
+        <!-- ── Sign In Form ── -->
+        <form id="signin-form" novalidate autocomplete="on">
+
+          <!-- Work Email -->
+          <div class="field-group" id="group-email">
+            <label class="field-label" for="field-email">Work Email</label>
+            <div class="field-wrapper">
+              <input class="field-input" id="field-email" type="email" name="email" placeholder="you@company.com"
+                autocomplete="username" aria-describedby="error-email" aria-required="true" />
+            </div>
+            <span class="field-error" id="error-email" role="alert" aria-live="polite">
+              ⚠ <span id="error-email-text">Please enter a valid work email</span>
+            </span>
+          </div>
+
+          <!-- Password -->
+          <div class="field-group" id="group-password">
+            <label class="field-label" for="field-password">Password</label>
+            <div class="field-wrapper">
+              <input class="field-input password-input" id="field-password" type="password" name="password"
+                placeholder="••••••••" autocomplete="current-password" aria-describedby="error-password"
+                aria-required="true" />
+              <!-- Eye toggle -->
+              <button type="button" class="eye-toggle" id="eye-toggle" aria-label="Toggle password visibility">
+                <!-- Eye open SVG (default: password is hidden → show open eye) -->
+                <svg id="eye-icon-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <!-- Eye closed SVG (visible when password is shown) -->
+                <svg id="eye-icon-closed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  style="display:none">
+                  <path d="M17.94 17.94A10.06 10.06 0 0 1 12 20c-7 0-11-8-11-8a18.6 18.6 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              </button>
+            </div>
+            <span class="field-error" id="error-password" role="alert" aria-live="polite">
+              ⚠ <span id="error-password-text">Password is required</span>
+            </span>
+            <div class="forgot-row">
+              <a class="forgot-link" href="#" id="link-forgot">Forgot password?</a>
+            </div>
+          </div>
+
+          <!-- Sign In CTA -->
+          <button type="submit" id="btn-submit">Sign In →</button>
+
+        </form>
+
+      </div><!-- /.form-inner -->
+
+    </main>
+
+  </div><!-- /.page-grid -->
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       JAVASCRIPT
+  ══════════════════════════════════════════════════════════════════ -->
+ <script src="/static/js/company_signin.js"></script>
+ <script src="/static/js/theme.js"></script>
+</body>
+
+</html>

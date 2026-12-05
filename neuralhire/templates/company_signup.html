@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralHire · Company Sign Up</title>
+  <meta name="description"
+    content="Create your NeuralHire company account and automate your AI-powered interview pipeline." />
+
+  <!-- ── Google Fonts ── -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap"
+    rel="stylesheet" />
+  <script>
+    (function () {
+      var t = localStorage.getItem("nh_theme");
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/company_signup.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
+</head>
+
+<body>
+  <div class="page-grid">
+
+    <!-- ══════════════════════════════════════════════════════
+         LEFT — TERMINAL VISUAL PANEL
+    ══════════════════════════════════════════════════════ -->
+    <aside id="panel-left" aria-label="Product preview">
+
+      <!-- Decorative layers -->
+      <div class="dot-grid" aria-hidden="true"></div>
+      <svg class="vortex-rings" aria-hidden="true" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="180" cy="180" r="160" stroke="#C0392B" stroke-width="0.8" fill="none" />
+        <circle cx="180" cy="180" r="125" stroke="#C0392B" stroke-width="0.8" fill="none" />
+        <circle cx="180" cy="180" r="92" stroke="#C0392B" stroke-width="0.8" fill="none" />
+        <circle cx="180" cy="180" r="62" stroke="#C0392B" stroke-width="0.8" fill="none" />
+        <circle cx="180" cy="180" r="35" stroke="#C0392B" stroke-width="0.8" fill="none" />
+        <circle cx="180" cy="180" r="14" stroke="#C0392B" stroke-width="0.8" fill="none" stroke-dasharray="3 3"
+          opacity="0.4" />
+        <circle cx="180" cy="180" r="5" fill="rgba(192,57,43,0.6)" />
+      </svg>
+
+      <!-- Logo -->
+      <a class="logo-row" href="/" aria-label="Go to NeuralHire home">
+        <span class="logo-dot" aria-hidden="true"></span>
+        <span class="logo-text">NeuralHire</span>
+      </a>
+
+      <!-- Terminal card -->
+      <div class="terminal-card" role="img" aria-label="API usage preview">
+        <div class="term-header">
+          <span class="term-dot term-dot-r" aria-hidden="true"></span>
+          <span class="term-dot term-dot-y" aria-hidden="true"></span>
+          <span class="term-dot term-dot-g" aria-hidden="true"></span>
+          <span class="term-tab">neuralhire — webhook</span>
+        </div>
+        <div class="term-body" id="term-body" aria-live="polite"></div>
+      </div>
+
+      <!-- Feature checklist -->
+      <div class="feature-list" aria-label="Plan features">
+        <div><span class="ck">✓</span> 50 free interviews / month</div>
+        <div><span class="ck">✓</span> Webhook + REST API included</div>
+        <div><span class="ck">✓</span> No credit card required</div>
+      </div>
+    </aside>
+
+    <!-- ══════════════════════════════════════════════════════
+         RIGHT — 3-STEP WIZARD
+    ══════════════════════════════════════════════════════ -->
+    <main id="panel-right" aria-label="Sign up form">
+      <div class="form-inner">
+
+        <!-- Progress pills -->
+        <div class="progress-bar" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"
+          aria-label="Step progress">
+          <div class="progress-pill step-active" id="pill-1"></div>
+          <div class="progress-pill step-future" id="pill-2"></div>
+          <div class="progress-pill step-future" id="pill-3"></div>
+        </div>
+
+        <!-- Step label + title (dynamic) -->
+        <p class="step-label" id="step-label">// STEP 1 OF 3</p>
+        <h1 class="step-title" id="step-title">Create your account</h1>
+        <p class="step-hint" id="step-hint">Start with your personal details.</p>
+
+        <!-- ──────────────────────────────────────────────
+             STEP 1 — Personal Details
+        ────────────────────────────────────────────── -->
+        <div class="step-content active" id="step-1">
+
+          <div class="fields-row">
+            <!-- First name -->
+            <div class="field-group">
+              <label class="field-label" for="first-name">First Name</label>
+              <div class="field-wrapper">
+                <input class="field-input" id="first-name" type="text" placeholder="Sara" autocomplete="given-name" />
+              </div>
+              <span class="field-error" id="err-first-name">✕ Min 2 characters</span>
+            </div>
+            <!-- Last name -->
+            <div class="field-group">
+              <label class="field-label" for="last-name">Last Name</label>
+              <div class="field-wrapper">
+                <input class="field-input" id="last-name" type="text" placeholder="Khan" autocomplete="family-name" />
+              </div>
+              <span class="field-error" id="err-last-name">✕ Min 2 characters</span>
+            </div>
+          </div>
+
+          <!-- Work email -->
+          <div class="field-group">
+            <label class="field-label" for="email">Work Email</label>
+            <div class="field-wrapper">
+              <input class="field-input" id="email" type="email" placeholder="you@company.com" autocomplete="email" />
+            </div>
+            <span class="field-hint">Use your work email for team features</span>
+            <span class="field-error" id="err-email">✕ Enter a valid email address</span>
+          </div>
+
+        </div>
+
+        <!-- ──────────────────────────────────────────────
+             STEP 2 — Company Details
+        ────────────────────────────────────────────── -->
+        <div class="step-content" id="step-2">
+
+          <!-- Company name -->
+          <div class="field-group">
+            <label class="field-label" for="company-name">Company Name</label>
+            <div class="field-wrapper">
+              <input class="field-input" id="company-name" type="text" placeholder="Acme Corp"
+                autocomplete="organization" />
+            </div>
+            <span class="field-error" id="err-company-name">✕ This field is required</span>
+          </div>
+
+          <div class="fields-row">
+            <!-- Industry -->
+            <div class="field-group">
+              <label class="field-label" for="industry">Industry</label>
+              <div class="field-wrapper">
+                <input class="field-input" id="industry" type="text" placeholder="Tech / SaaS" />
+              </div>
+              <span class="field-error" id="err-industry">✕ Required</span>
+            </div>
+            <!-- Size -->
+            <div class="field-group">
+              <label class="field-label" for="company-size">Company Size</label>
+              <div class="field-wrapper">
+                <input class="field-input" id="company-size" type="text" placeholder="1–50 employees" />
+              </div>
+              <span class="field-error" id="err-company-size">✕ Required</span>
+            </div>
+          </div>
+
+          <!-- Country -->
+          <div class="field-group">
+            <label class="field-label" for="country">Country</label>
+            <div class="field-wrapper">
+              <input class="field-input" id="country" type="text" placeholder="Pakistan" autocomplete="country-name" />
+            </div>
+            <span class="field-hint">Used for scheduling interview windows</span>
+            <span class="field-error" id="err-country">✕ This field is required</span>
+          </div>
+        </div>
+
+        <!-- ──────────────────────────────────────────────
+             STEP 3 — Password
+        ────────────────────────────────────────────── -->
+        <div class="step-content" id="step-3">
+
+          <!-- Password -->
+          <div class="field-group">
+            <label class="field-label" for="password">Password</label>
+            <div class="field-wrapper">
+              <input class="field-input password-input" id="password" type="password" placeholder="••••••••••"
+                autocomplete="new-password" />
+              <button class="eye-toggle" id="eye-pw" type="button" aria-label="Toggle password visibility">
+                <svg id="eye-pw-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
+              </button>
+            </div>
+            <!-- Strength meter -->
+            <div class="pw-strength-wrap">
+              <div class="pw-bar-bg">
+                <div class="pw-bar-fill" id="pw-bar"></div>
+              </div>
+              <p class="pw-label" id="pw-label" style="color:var(--text-dim)"></p>
+            </div>
+            <span class="field-error" id="err-password">✕ Min 8 chars + at least 1 number</span>
+          </div>
+
+          <!-- Confirm password -->
+          <div class="field-group">
+            <label class="field-label" for="confirm-pw">Confirm Password</label>
+            <div class="field-wrapper">
+              <input class="field-input password-input" id="confirm-pw" type="password" placeholder="••••••••••"
+                autocomplete="new-password" />
+              <button class="eye-toggle" id="eye-cpw" type="button" aria-label="Toggle confirm password visibility">
+                <svg id="eye-cpw-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
+              </button>
+              <span class="match-icon" id="match-icon"></span>
+            </div>
+            <span class="field-error" id="err-confirm-pw">✕ Passwords do not match</span>
+          </div>
+
+          <!-- Terms checkbox -->
+          <div class="terms-row">
+            <label class="custom-cb" id="cb-terms-wrap">
+              <input type="checkbox" id="cb-terms" />
+              <span class="cb-box"></span>
+            </label>
+            <span class="terms-label">
+              I agree to NeuralHire's
+              <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+            </span>
+          </div>
+          <span class="field-error" id="err-terms">✕ You must accept the terms</span>
+        </div>
+
+        <!-- ── Nav buttons ── -->
+        <div class="nav-row">
+          <button class="btn-back hidden" id="btn-back" type="button" aria-label="Go back">←</button>
+          <button class="btn-next" id="btn-next" type="button">Continue →</button>
+        </div>
+
+        <!-- Already have account -->
+        <p class="signin-link">Already have an account? <a href="/signin">Sign in</a></p>
+
+      </div><!-- /.form-inner -->
+    </main>
+
+  </div><!-- /.page-grid -->
+
+ <script src="/static/js/company_signup.js"></script>
+ <script src="/static/js/theme.js"></script>
+  
+</body>
+
+</html>
