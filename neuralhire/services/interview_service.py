@@ -358,10 +358,21 @@ async def start_interview_session(token: str) -> dict[str, Any]:
                     "last_event_at": None,
                     "last_event_type": None,
                 },
+                # Keep enrolled photo flags; only clear live match samples for this session.
+                "face_match.samples": [],
+                "face_match.latest_match_pct": None,
+                "face_match.verified": None,
+                "face_match.avg_match_pct": None,
                 "score_report": None,
             }
         },
     )
+    # Ensure enrolled flag stays true if photo exists (disk or Mongo backup).
+    if doc.get("photo_path") or doc.get("photo_base64"):
+        await db.interviewees.update_one(
+            {"_id": doc["_id"]},
+            {"$set": {"face_match.enrolled": True, "face_match.model": "SFace"}},
+        )
     return {
         "candidate_name": doc.get("name"),
         "question_index": 0,
@@ -457,14 +468,20 @@ async def queue_face_emotion_frame(token: str, frame_b64: str) -> None:
             result["image"] = image_url
 
         # Identity check vs enrolled apply-form photo (DeepFace SFace)
-        face_match_update = {}
         enrolled = doc.get("photo_path")
+        photo_b64 = doc.get("photo_base64")
         samples = ((doc.get("face_match") or {}).get("samples") or [])
-        should_check = bool(enrolled) and (len(samples) < 8) and (datetime.utcnow().second % 7 == 0)
+        has_enroll = bool(enrolled or photo_b64)
+        # Check more often early in the session (up to 12 samples).
+        should_check = has_enroll and (len(samples) < 12) and (datetime.utcnow().second % 4 == 0)
         if should_check:
             from .face_identity_service import match_live_frame_to_photo
             match = await loop.run_in_executor(
-                _executor, match_live_frame_to_photo, enrolled, frame_b64
+                _executor,
+                match_live_frame_to_photo,
+                enrolled,
+                frame_b64,
+                photo_b64,
             )
             if match:
                 result["face_match_pct"] = match["match_pct"]
@@ -480,6 +497,7 @@ async def queue_face_emotion_frame(token: str, frame_b64: str) -> None:
                     "face_match.latest_match_pct": match["match_pct"],
                     "face_match.verified": match["verified"],
                     "face_match.model": match["model"],
+                    "face_match.enrolled": True,
                     "face_match.last_checked_at": datetime.utcnow(),
                 }
                 await db.interviewees.update_one(

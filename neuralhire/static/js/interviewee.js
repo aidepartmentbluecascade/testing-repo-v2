@@ -224,8 +224,24 @@
   }
 
   async function initCamera() {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera unavailable. Use HTTPS Chrome/Safari and allow camera permission.");
+    }
+    // Mobile: prefer front camera; fall back to any camera.
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "user" }, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
+      });
+    } catch (_) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+    cameraEl.setAttribute("playsinline", "true");
+    cameraEl.setAttribute("autoplay", "true");
+    cameraEl.muted = true;
     cameraEl.srcObject = stream;
+    try { await cameraEl.play(); } catch (_) {}
     faceMetric.textContent = "Streaming";
   }
 
@@ -276,9 +292,39 @@
     document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#050507;color:#f5f5f7;font-family:DM Sans,sans-serif;"><div style="text-align:center;max-width:560px;padding:24px;"><h2 style="font-family:Syne,sans-serif;margin-bottom:10px;">Interview Completed</h2><p style="opacity:0.85;">Your session is now closed. You can safely close this page.</p>${leaveNote}</div></div>`;
   }
 
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === "undefined") return "";
+    const candidates = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4",
+      "audio/aac",
+      "audio/ogg;codecs=opus",
+    ];
+    for (const type of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(type)) return type;
+      } catch (_) {}
+    }
+    return "";
+  }
+
+  function recorderFileMeta(mime) {
+    if ((mime || "").includes("mp4") || (mime || "").includes("aac")) {
+      return { filename: "answer.mp4", mime: mime || "audio/mp4" };
+    }
+    if ((mime || "").includes("ogg")) {
+      return { filename: "answer.ogg", mime: mime || "audio/ogg" };
+    }
+    return { filename: "answer.webm", mime: mime || "audio/webm" };
+  }
+
+  let recorderMime = "";
+
   async function sendAudioForTranscription(blob) {
+    const meta = recorderFileMeta(blob.type || recorderMime);
     const form = new FormData();
-    form.append("audio", blob, "answer.webm");
+    form.append("audio", blob, meta.filename);
     const res = await fetch(`/api/v1/interview/${token}/stt`, {
       method: "POST",
       body: form,
@@ -289,10 +335,34 @@
   }
 
   async function initAudio() {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone unavailable");
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRecorder = new MediaRecorder(micStream, { mimeType: "audio/webm" });
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Microphone unavailable. Allow mic permission (Windows/iOS settings).");
+    }
+    // Explicit echoCancellation helps when TTS plays through speakers.
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+    } catch (_) {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+
+    recorderMime = pickRecorderMime();
+    try {
+      mediaRecorder = recorderMime
+        ? new MediaRecorder(micStream, { mimeType: recorderMime })
+        : new MediaRecorder(micStream);
+      recorderMime = mediaRecorder.mimeType || recorderMime;
+    } catch (e) {
+      throw new Error("This browser cannot record microphone audio. Try Chrome on Android or Safari on iOS.");
+    }
+
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
     const source = audioCtx.createMediaStreamSource(micStream);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 2048;
@@ -372,7 +442,8 @@
         mediaRecorder.stop();
       });
     }
-    const blob = new Blob(recordingChunks, { type: "audio/webm" });
+    const meta = recorderFileMeta(recorderMime);
+    const blob = new Blob(recordingChunks, { type: meta.mime });
     recordingChunks = [];
 
     // Manual stop with almost no audio → ask them to type instead of infinite listen loop.

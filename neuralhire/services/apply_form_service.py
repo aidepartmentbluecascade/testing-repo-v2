@@ -3,6 +3,7 @@ NeuralHire — Apply Form Service
 Companies design forms; candidates open a public share link and submit.
 """
 import os
+import base64
 import secrets
 import asyncio
 from datetime import datetime
@@ -182,6 +183,7 @@ async def submit_apply_form(
         await out_file.write(cv_file)
 
     photo_path = None
+    photo_base64 = None
     if photo_file:
         photo_ext = os.path.splitext(photo_filename or "photo.jpg")[1].lower() or ".jpg"
         if photo_ext not in {".jpg", ".jpeg", ".png", ".webp"}:
@@ -189,6 +191,13 @@ async def submit_apply_form(
         photo_path = os.path.join(photo_dir, f"{company_id}_{timestamp}_face{photo_ext}")
         async with aiofiles.open(photo_path, "wb") as out_photo:
             await out_photo.write(photo_file)
+        # Persist in Mongo too — Render disk is ephemeral; face match must survive restarts.
+        mime = "image/jpeg"
+        if photo_ext == ".png":
+            mime = "image/png"
+        elif photo_ext == ".webp":
+            mime = "image/webp"
+        photo_base64 = f"data:{mime};base64," + base64.b64encode(photo_file).decode("ascii")
 
     interview_token = generate_interview_token()
     interview_link = f"{settings.base_url}/interview/{interview_token}"
@@ -208,9 +217,10 @@ async def submit_apply_form(
         "cv_url": cv_path,
         "cv_filename": cv_filename,
         "photo_path": photo_path,
+        "photo_base64": photo_base64,
         "face_match": {
             "model": "SFace",
-            "enrolled": bool(photo_path),
+            "enrolled": bool(photo_path or photo_base64),
             "latest_match_pct": None,
             "verified": None,
             "samples": [],
