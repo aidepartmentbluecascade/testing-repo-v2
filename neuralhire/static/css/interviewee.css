@@ -90,7 +90,7 @@ textarea {
   resize: vertical;
 }
 
-.controls { margin-top: 12px; display: flex; gap: 10px; }
+.controls { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
 button {
   border: 0;
   border-radius: 10px;
@@ -99,7 +99,9 @@ button {
   cursor: pointer;
 }
 #micBtn { background: #243041; color: #dce8fa; }
+#doneSpeakBtn { background: #0f766e; color: #ecfeff; }
 #submitBtn { background: var(--accent); color: #fff; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
 .status {
   color: #a7f3d0;
   background: #0f2a1f;

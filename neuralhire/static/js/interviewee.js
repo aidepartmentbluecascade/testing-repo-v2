@@ -7,6 +7,7 @@
   const questionText = document.getElementById("questionText");
   const answerInput = document.getElementById("answerInput");
   const submitBtn = document.getElementById("submitBtn");
+  const doneSpeakBtn = document.getElementById("doneSpeakBtn");
   const speakBtn = document.getElementById("speakBtn");
   const micBtn = document.getElementById("micBtn");
   const faceMetric = document.getElementById("faceMetric");
@@ -24,14 +25,17 @@
   let analyser = null;
   let silenceInterval = null;
   let faceFrameInterval = null;
-  const SILENCE_STOP_MS = 2000;
-  const MAX_ANSWER_MS = 30000;
-  let voiceThreshold = 0.03;
+  const SILENCE_STOP_MS = 1600;
+  const MAX_ANSWER_MS = 45000;
+  const HINT_AFTER_MS = 8000;
+  let voiceThreshold = 0.02;
   let lastVoiceMs = Date.now();
   let hasSpokenInCurrentAnswer = false;
   let interviewActive = false;
   let tabLeaveCount = 0;
   let lastProctorSentAt = 0;
+  let emptyListenRetries = 0;
+  let forceStopRequested = false;
 
   const setStatus = (txt) => { statusBar.textContent = txt; };
   const parseJsonSafe = async (res) => {
@@ -311,31 +315,46 @@
     return Math.sqrt(sum / data.length);
   }
 
+  function setListeningUi(isOn) {
+    if (micBtn) {
+      micBtn.dataset.state = isOn ? "on" : "off";
+      micBtn.textContent = isOn ? "Listening..." : "Recording Off";
+    }
+    if (doneSpeakBtn) doneSpeakBtn.disabled = !isOn;
+  }
+
   async function startAnswerLoop() {
     if (!mediaRecorder || answering) return;
     answering = true;
+    forceStopRequested = false;
     answerStartedAt = Date.now();
     lastVoiceMs = Date.now();
     hasSpokenInCurrentAnswer = false;
     recordingChunks = [];
-    micBtn.dataset.state = "on";
-    micBtn.textContent = "Listening...";
-    setStatus("Listening...");
-    mediaRecorder.start();
+    setListeningUi(true);
+    setStatus("Listening... Speak your answer clearly, then pause or click I'm done speaking.");
+    try {
+      mediaRecorder.start(250);
+    } catch (_) {
+      mediaRecorder.start();
+    }
 
     silenceInterval = setInterval(async () => {
       const level = currentVoiceLevel();
       voiceMetric.textContent = level.toFixed(2);
+      // Soft threshold: treat clearly louder spikes as speech.
       if (level > voiceThreshold) {
         hasSpokenInCurrentAnswer = true;
         lastVoiceMs = Date.now();
       }
       const silenceElapsed = Date.now() - lastVoiceMs;
       const totalElapsed = Date.now() - answerStartedAt;
-      // Only stop on silence after user actually started speaking.
+      if (!hasSpokenInCurrentAnswer && totalElapsed >= HINT_AFTER_MS && totalElapsed < HINT_AFTER_MS + 300) {
+        setStatus(`Still listening (voice ${level.toFixed(2)} / need ~${voiceThreshold.toFixed(2)}). Speak louder or click I'm done speaking / type your answer.`);
+      }
       const shouldStopForSilence = hasSpokenInCurrentAnswer && silenceElapsed >= SILENCE_STOP_MS;
       const shouldStopForTimeout = totalElapsed >= MAX_ANSWER_MS;
-      if (shouldStopForSilence || shouldStopForTimeout) {
+      if (shouldStopForSilence || shouldStopForTimeout || forceStopRequested) {
         clearInterval(silenceInterval);
         silenceInterval = null;
         await stopAnswerLoopAndSubmit();
@@ -346,9 +365,8 @@
   async function stopAnswerLoopAndSubmit() {
     if (!answering) return;
     answering = false;
-    micBtn.dataset.state = "off";
-    micBtn.textContent = "Recording Off";
-    if (mediaRecorder.state === "recording") {
+    setListeningUi(false);
+    if (mediaRecorder && mediaRecorder.state === "recording") {
       await new Promise((resolve) => {
         mediaRecorder.onstop = () => resolve();
         mediaRecorder.stop();
@@ -356,20 +374,62 @@
     }
     const blob = new Blob(recordingChunks, { type: "audio/webm" });
     recordingChunks = [];
-    if (!hasSpokenInCurrentAnswer || blob.size < 3000) {
-      setStatus("No clear speech detected. Please speak your answer now.");
+
+    // Manual stop with almost no audio → ask them to type instead of infinite listen loop.
+    if ((!hasSpokenInCurrentAnswer || blob.size < 2500) && !forceStopRequested) {
+      emptyListenRetries += 1;
+      if (emptyListenRetries >= 2) {
+        setStatus("Could not catch speech. Type your answer below and click Submit typed answer.");
+        return;
+      }
+      setStatus("No clear speech detected. Please speak again, or type your answer.");
       await startAnswerLoop();
       return;
     }
-    setStatus("Transcribing...");
-    const transcript = await sendAudioForTranscription(blob);
-    answerInput.value = transcript;
+
+    if (blob.size < 2500) {
+      setStatus("Recording too short. Type your answer and click Submit typed answer.");
+      return;
+    }
+
+    try {
+      setStatus("Transcribing...");
+      const transcript = await sendAudioForTranscription(blob);
+      answerInput.value = transcript;
+      const wordCount = transcript.split(/\s+/).filter(Boolean).length;
+      if (!transcript || wordCount < 2) {
+        emptyListenRetries += 1;
+        setStatus("Transcript too short. Speak again, or type your answer and submit.");
+        if (emptyListenRetries < 2) await startAnswerLoop();
+        return;
+      }
+      emptyListenRetries = 0;
+      setStatus("Grading and preparing next question...");
+      await submitTranscript(transcript);
+    } catch (err) {
+      setStatus(err.message || "Transcription failed. You can type your answer and submit.");
+    }
+  }
+
+  async function submitTypedAnswer() {
+    const transcript = (answerInput.value || "").trim();
     const wordCount = transcript.split(/\s+/).filter(Boolean).length;
-    if (!transcript || wordCount < 2) {
-      setStatus("Transcript is too noisy. Please answer again.");
-      await startAnswerLoop();
+    if (wordCount < 2) {
+      setStatus("Type at least a short answer, then click Submit typed answer.");
       return;
     }
+    // Stop mic loop if still listening.
+    forceStopRequested = true;
+    if (silenceInterval) {
+      clearInterval(silenceInterval);
+      silenceInterval = null;
+    }
+    if (answering && mediaRecorder && mediaRecorder.state === "recording") {
+      answering = false;
+      setListeningUi(false);
+      try { mediaRecorder.stop(); } catch (_) {}
+    }
+    emptyListenRetries = 0;
     setStatus("Grading and preparing next question...");
     await submitTranscript(transcript);
   }
@@ -398,7 +458,8 @@
       const avgNoise = noiseSamples.length
         ? noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length
         : 0.01;
-      voiceThreshold = Math.max(0.025, avgNoise * 2.8);
+      // Keep threshold sensitive enough for normal speech; cap so quiet mics still work.
+      voiceThreshold = Math.min(0.045, Math.max(0.015, avgNoise * 2.0));
 
       if (startGate) startGate.classList.add("hidden");
       await startInterview();
@@ -407,6 +468,22 @@
       setStatus(`Failed to initialize interview: ${err.message}`);
       if (startBtn) startBtn.disabled = false;
     }
+  }
+
+  if (doneSpeakBtn) {
+    doneSpeakBtn.addEventListener("click", () => {
+      if (!answering) {
+        setStatus("Not listening right now. Wait for the question, then speak or type.");
+        return;
+      }
+      forceStopRequested = true;
+      setStatus("Stopping mic and processing your answer...");
+    });
+  }
+  if (submitBtn) {
+    submitBtn.addEventListener("click", () => {
+      submitTypedAnswer().catch((e) => setStatus(e.message || "Submit failed"));
+    });
   }
 
   const startBtn = document.getElementById("startInterviewBtn");

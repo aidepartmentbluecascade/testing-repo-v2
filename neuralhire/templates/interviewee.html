@@ -49,11 +49,12 @@
 
       <div class="answer-card">
         <label for="answerInput">Your Answer</label>
-        <textarea id="answerInput" rows="8" placeholder="Type your answer here..."></textarea>
-        <div class="controls" style="display:none">
-          <button id="speakBtn" type="button">Speak Question</button>
-          <button id="micBtn" type="button">Start Recording</button>
-          <button id="submitBtn" type="button">Submit Answer</button>
+        <textarea id="answerInput" rows="8" placeholder="Speak your answer, or type here and click Submit typed answer..."></textarea>
+        <div class="controls">
+          <button id="doneSpeakBtn" type="button">I'm done speaking</button>
+          <button id="submitBtn" type="button">Submit typed answer</button>
+          <button id="speakBtn" type="button" style="display:none">Speak Question</button>
+          <button id="micBtn" type="button" style="display:none">Start Recording</button>
         </div>
       </div>
 
