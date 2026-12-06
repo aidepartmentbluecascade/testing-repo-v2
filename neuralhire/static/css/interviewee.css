@@ -107,3 +107,22 @@ button {
   border-radius: 10px;
   padding: 12px;
 }
+.start-gate {
+  margin: 0 0 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel-soft);
+  border: 1px solid #2a3748;
+}
+.start-gate p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#startInterviewBtn {
+  background: var(--accent);
+  color: #fff;
+  width: 100%;
+  font-size: 15px;
+}
+.start-gate.hidden { display: none; }

@@ -44,6 +44,7 @@
   };
   const speakQuestion = async (text) => {
     if (!text) return;
+    let played = false;
     try {
       setStatus("AI interviewer is speaking...");
       const res = await fetch(`/api/v1/interview/${token}/tts`, {
@@ -56,16 +57,38 @@
         throw new Error(err.detail || "TTS failed");
       }
       const blob = await res.blob();
+      if (!blob || blob.size < 100) {
+        throw new Error("Empty TTS audio from server");
+      }
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
-      await audio.play();
-      audio.onended = async () => {
-        URL.revokeObjectURL(url);
-        setStatus("Your turn. Speak now...");
-        await startAnswerLoop();
-      };
+      audio.preload = "auto";
+      // Resume AudioContext if browser suspended it (common after permissions).
+      if (audioCtx && audioCtx.state === "suspended") {
+        try { await audioCtx.resume(); } catch (_) {}
+      }
+      await new Promise((resolve, reject) => {
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          resolve();
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Audio playback failed"));
+        };
+        audio.play().then(() => { played = true; }).catch(reject);
+      });
+      setStatus("Your turn. Speak now...");
     } catch (e) {
-      setStatus(e.message || "TTS unavailable.");
+      const msg = e && e.name === "NotAllowedError"
+        ? "Browser blocked autoplay. Click Start again or allow sound for this site."
+        : (e.message || "TTS unavailable.");
+      setStatus(msg);
+      console.warn("[TTS]", e);
+    }
+    // Always continue the interview even if TTS fails.
+    if (!answering) {
+      await startAnswerLoop();
     }
   };
 
@@ -147,7 +170,6 @@
     currentQuestion = data.question || "";
     questionText.textContent = currentQuestion;
     await speakQuestion(data.question);
-    setStatus("Interview started. Stay on this page.");
   }
 
   async function submitTranscript(transcript) {
@@ -352,14 +374,22 @@
     await submitTranscript(transcript);
   }
 
-  async function boot() {
+  async function bootFromUserClick() {
+    const startBtn = document.getElementById("startInterviewBtn");
+    const startGate = document.getElementById("startGate");
+    if (startBtn) startBtn.disabled = true;
     try {
+      setStatus("Requesting camera and microphone...");
+      // Must run inside a click handler so browser allows audio.play() for TTS.
+      await initCamera();
+      await initAudio();
+      if (audioCtx && audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
       // Quick ambient-noise calibration so we don't treat room noise as speech.
       const noiseSamples = [];
       const noiseStart = Date.now();
-      await startInterview();
-      await initCamera();
-      await initAudio();
       while (Date.now() - noiseStart < 1000) {
         noiseSamples.push(currentVoiceLevel());
         // eslint-disable-next-line no-await-in-loop
@@ -369,11 +399,21 @@
         ? noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length
         : 0.01;
       voiceThreshold = Math.max(0.025, avgNoise * 2.8);
+
+      if (startGate) startGate.classList.add("hidden");
+      await startInterview();
       startFaceFrameStream();
     } catch (err) {
       setStatus(`Failed to initialize interview: ${err.message}`);
+      if (startBtn) startBtn.disabled = false;
     }
   }
 
-  boot();
+  const startBtn = document.getElementById("startInterviewBtn");
+  if (startBtn) {
+    startBtn.addEventListener("click", bootFromUserClick);
+  } else {
+    // Fallback if markup is old/cached without the Start button.
+    bootFromUserClick();
+  }
 })();
